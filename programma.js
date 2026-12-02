@@ -1,6 +1,10 @@
 
-
 const grigliaEventi = document.querySelector("#event-grid");
+
+// URL dei fogli Google pubblicati come CSV
+const URL_EVENTI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS-UVCbWxw7o6blaS7IIFYY-PgyRXwoG_2fMCahO4DUM6S6knHwgP09ydCK5A2HgGFhTXpas0kTUxBA/pub?gid=738430279&single=true&output=csv";
+
+const URL_SEDI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS-UVCbWxw7o6blaS7IIFYY-PgyRXwoG_2fMCahO4DUM6S6knHwgP09ydCK5A2HgGFhTXpas0kTUxBA/pub?gid=224124331&single=true&output=csv";
 
 function mostraMessaggio(testo) {
   const messaggio = document.createElement("p");
@@ -11,25 +15,45 @@ function mostraMessaggio(testo) {
   grigliaEventi.replaceChildren(messaggio);
 }
 
-// Accetta sia un array diretto sia un array contenuto in un oggetto
-function controllaArray(dati, nomeFile, possibiliChiavi) {
-  if (Array.isArray(dati)) {
-    return dati;
-  }
+// Legge un CSV pubblicato su Google Sheets tramite Papa Parse
+function leggiCSV(url, colonneRichieste) {
+  return new Promise((resolve, reject) => {
+    Papa.parse(url, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
 
-  if (dati && typeof dati === "object") {
-    for (const chiave of possibiliChiavi) {
-      if (Array.isArray(dati[chiave])) {
-        return dati[chiave];
+      complete: function (risultato) {
+        const colonne = risultato.meta.fields || [];
+
+        const colonneMancanti = colonneRichieste.filter(
+          colonna => !colonne.includes(colonna)
+        );
+
+        if (colonneMancanti.length > 0) {
+          reject(
+            new Error(
+              "Mancano queste colonne nel CSV: " +
+              colonneMancanti.join(", ")
+            )
+          );
+          return;
+        }
+
+        if (risultato.errors.length > 0) {
+          console.error("Errori nella lettura del CSV:", risultato.errors);
+          reject(new Error("Errore durante la lettura del CSV."));
+          return;
+        }
+
+        resolve(risultato.data);
+      },
+
+      error: function (errore) {
+        reject(errore);
       }
-    }
-  }
-
-  console.error("Contenuto ricevuto da " + nomeFile + ":", dati);
-
-  throw new Error(
-    "Il file " + nomeFile + " non contiene un elenco valido."
-  );
+    });
+  });
 }
 
 async function caricaEventi() {
@@ -38,48 +62,41 @@ async function caricaEventi() {
       throw new Error("Non trovo l'elemento #event-grid nell'HTML.");
     }
 
-    const [rispostaEventi, rispostaSedi] = await Promise.all([
-      fetch("dati/eventi.json", { cache: "no-store" }),
-      fetch("dati/sedi.json", { cache: "no-store" })
-    ]);
-
-    if (!rispostaEventi.ok) {
-      throw new Error(
-        "Errore nel file eventi.json: HTTP " + rispostaEventi.status
-      );
+    if (typeof Papa === "undefined") {
+      throw new Error("Papa Parse non è stato caricato.");
     }
 
-    if (!rispostaSedi.ok) {
-      throw new Error(
-        "Errore nel file sedi.json: HTTP " + rispostaSedi.status
-      );
-    }
+    // Carica contemporaneamente eventi e sedi
+    const [eventi, sedi] = await Promise.all([
+      leggiCSV(URL_EVENTI, [
+        "id",
+        "titolo",
+        "data",
+        "ora",
+        "tipo",
+        "descrizione",
+        "immagine",
+        "testo_alt",
+        "sede_id"
+      ]),
 
-    const [datiEventi, datiSedi] = await Promise.all([
-      rispostaEventi.json(),
-      rispostaSedi.json()
+      leggiCSV(URL_SEDI, [
+        "id",
+        "nome",
+        "indirizzo"
+      ])
     ]);
-
-    const eventi = controllaArray(
-      datiEventi,
-      "eventi.json",
-      ["eventi", "events"]
-    );
-
-    const sedi = controllaArray(
-      datiSedi,
-      "sedi.json",
-      ["sedi", "venues"]
-    );
 
     console.log("Eventi caricati:", eventi.length);
     console.log("Sedi caricate:", sedi.length);
 
+    // Se non ci sono eventi, mostra il messaggio
     if (eventi.length === 0) {
       mostraMessaggio("Al momento non ci sono appuntamenti.");
       return;
     }
 
+    // Crea una mappa per collegare ogni evento alla sua sede
     const sediPerId = new Map(
       sedi.map(sede => [Number(sede.id), sede])
     );
@@ -92,7 +109,7 @@ async function caricaEventi() {
 
       const immagine = document.createElement("img");
       immagine.src = evento.immagine || "";
-      immagine.alt = evento.testo_alt || evento.immagine_alt || "";
+      immagine.alt = evento.testo_alt || "";
       immagine.width = 900;
       immagine.height = 600;
       immagine.loading = "lazy";
@@ -103,13 +120,10 @@ async function caricaEventi() {
       const meta = document.createElement("p");
       meta.className = "event-meta";
 
-      const ora = evento.ora || evento.orario || "";
-      const tipo = evento.tipo || evento.categoria || "";
-
       meta.textContent = [
-        evento.data || "",
-        ora,
-        tipo
+        evento.data,
+        evento.ora,
+        evento.tipo
       ].filter(Boolean).join(" · ");
 
       const titolo = document.createElement("h3");
@@ -144,7 +158,7 @@ async function caricaEventi() {
 
     if (grigliaEventi) {
       mostraMessaggio(
-        "Non è stato possibile caricare gli appuntamenti. Controlla la console."
+        "Non è stato possibile caricare gli appuntamenti. Riprova più tardi."
       );
     }
   }

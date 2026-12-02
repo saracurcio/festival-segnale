@@ -1,6 +1,11 @@
+
 # Schema dei dati — Segnale
 
 ## Scheda dati
+
+I dati del festival sono gestiti attraverso un documento Google Sheets denominato "Segnale — dati", composto da due schede: `eventi` e `sedi`.
+
+Entrambe le schede vengono pubblicate singolarmente sul web in formato CSV. La pagina Programma recupera i dati direttamente dagli URL pubblicati tramite la libreria JavaScript Papa Parse.
 
 ### Entità: Evento
 
@@ -8,7 +13,7 @@
 |---|---|---|---|
 | `id` | numero intero | `1` | Identificativo univoco e stabile dell'evento. |
 | `titolo` | testo | `"Lettere in movimento"` | Titolo dell'evento. |
-| `data` | testo | `"Venerdì 12 giugno"` | Giorno e data dell'evento. |
+| `data` | testo | `"2026-06-12"` | Data dell'evento nel formato anno-mese-giorno. |
 | `ora` | testo | `"10:00"` | Ora di inizio. |
 | `tipo` | testo | `"Incontro"` | Tipologia dell'appuntamento. |
 | `descrizione` | testo | `"Come cambia un messaggio..."` | Breve descrizione dell'evento. |
@@ -21,24 +26,52 @@
 | Campo | Tipo | Esempio | Descrizione |
 |---|---|---|---|
 | `id` | numero intero | `1` | Identificativo univoco e stabile della sede. |
-| `nome` | testo | `"Officina Nord"` | Nome della sede nel festival. |
+| `nome` | testo | `"Officina di prova"` | Nome della sede nel festival. |
 | `indirizzo` | testo | `"Corso Duca degli Abruzzi 24, Torino"` | Indirizzo della sede. |
 
 ### Chiavi e relazione
 
-La chiave primaria di entrambe le entità è `id`: è numerica, univoca all'interno della rispettiva entità e stabile nel tempo. Una sede può ospitare più eventi; ogni evento si svolge in una sede. `Evento.sede_id` fa riferimento a `Sede.id`.
+La chiave primaria di entrambe le entità è `id`: è numerica, univoca all'interno della rispettiva entità e stabile nel tempo.
+
+Una sede può ospitare più eventi; ogni evento fa riferimento a una sede attraverso il campo `sede_id`, collegato a `Sede.id`.
+
+Se l'identificativo della sede associata a un evento non corrisponde a nessuna sede presente nel foglio `sedi`, la pagina mostra la dicitura «Sede da definire».
 
 ### Quantità
 
-I dati comprendono sei eventi e tre sedi.
+I dati iniziali comprendono sei eventi e tre sedi.
 
-### Aggiornamento dei dati
+### Gestione e aggiornamento dei dati
 
-Chi gestisce il sito modifica i file `eventi.json` e `sedi.json` nella repository, rispettando questo schema, e pubblica le modifiche sulla stessa GitHub Pages.
+I dati sono gestiti tramite il documento Google Sheets "Segnale — dati", organizzato in due schede:
+
+- `eventi`: contiene le informazioni relative agli appuntamenti.
+- `sedi`: contiene i nomi e gli indirizzi delle sedi.
+
+Le due schede vengono pubblicate singolarmente sul web in formato CSV.
+
+Per aggiornare i contenuti è sufficiente modificare le celle del documento Google Sheets, senza intervenire direttamente sui file JavaScript o effettuare un nuovo commit sulla repository.
+
+La pagina recupera i dati dagli URL CSV pubblicati attraverso Papa Parse. Per visualizzare le modifiche è necessario aggiornare la pagina.
 
 ### Che cosa mostra la pagina
 
-La pagina Programma legge i due file JSON e mostra per ogni evento titolo, data, ora, tipologia, descrizione, immagine e nome della sede. Se l'identificativo della sede non corrisponde a nessuna sede, mostra «Sede da definire». Mostra inoltre un messaggio durante il caricamento, quando non ci sono eventi e se i file non sono leggibili.
+La pagina Programma legge i dati delle schede `eventi` e `sedi` e mostra per ogni appuntamento:
+
+- titolo;
+- data e ora;
+- tipologia;
+- descrizione;
+- immagine e relativo testo alternativo;
+- nome della sede associata.
+
+Se l'identificativo della sede non corrisponde a nessuna sede presente nel foglio, viene mostrato il messaggio «Sede da definire».
+
+La pagina gestisce inoltre diverse condizioni:
+
+- durante il caricamento mostra «Caricamento degli appuntamenti…»;
+- se non sono presenti eventi mostra «Al momento non ci sono appuntamenti.»;
+- se si verifica un errore nel caricamento dei CSV mostra un messaggio di errore.
 
 ## Schema Evento–Sede
 
@@ -58,6 +91,7 @@ erDiagram
         string tipo
         string descrizione
         string immagine
-        string testo\_alt
-        int sede\_id FK
+        string testo_alt
+        int sede_id FK
     }
+```

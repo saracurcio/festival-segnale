@@ -1,4 +1,14 @@
-[
+[{
+    "id": 1,
+    "titolo": "Lettere in movimento",
+    "data": "2026-06-12",
+    "orario": "10:00",
+    "categoria": "Incontro",
+    "descrizione": "Come cambia un messaggio quando cambiano le lettere? Un incontro su tipografia, ritmo e comunicazione visiva.",
+    "immagine": "assets/lettere-in-movimento.svg",
+    "immagine_alt": "Lettere geometriche disposte su una griglia",
+    "sede_id": 1
+  },
   {
     "id": 2,
     "titolo": "Materia seconda",
