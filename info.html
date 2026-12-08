@@ -80,40 +80,16 @@
     <section class="content-section" aria-labelledby="titolo-galleria">
       <h2 id="titolo-galleria">I luoghi del festival</h2>
 
-      <div class="swiper luoghi-swiper">
-        <div class="swiper-wrapper">
+      <p id="messaggio-galleria" role="status" aria-live="polite">
+        Caricamento delle fotografie…
+      </p>
 
-          <figure class="swiper-slide venue-slide">
-            <img
-              src="assets/luoghi/sede-centrale.jpg"
-              alt="Sede centrale del festival"
-              loading="lazy"
-            >
-            <figcaption>Officina di prova — Sede centrale</figcaption>
-          </figure>
-
-          <figure class="swiper-slide venue-slide">
-            <img
-              src="assets/luoghi/politecnico-valentino.jpg"
-              alt="Sede del festival al Valentino"
-              loading="lazy"
-            >
-            <figcaption>Spazio Forma — Sede al Valentino</figcaption>
-          </figure>
-
-          <figure class="swiper-slide venue-slide">
-            <img
-              src="assets/luoghi/mirafiori.jpg"
-              alt="Sede del festival a Mirafiori"
-              loading="lazy"
-            >
-            <figcaption>Cortile Comune — Sede di Mirafiori</figcaption>
-          </figure>
-
+      <div class="swiper luoghi-swiper" hidden>
+        <div class="swiper-wrapper" id="galleria-luoghi">
         </div>
       </div>
 
-      <div class="swiper-controls">
+      <div class="swiper-controls" id="controlli-galleria" hidden>
         <button
           class="swiper-button-prev"
           type="button"
@@ -147,32 +123,13 @@
     </section>
 
     <section class="content-section" aria-labelledby="titolo-indirizzi">
-      <h2 id="titolo-indirizzi">Indirizzi delle sedi</h2>
+      <h2 id="titolo-indirizzi">Le sedi e gli appuntamenti</h2>
 
-      <ul class="venue-addresses">
-        <li>
-          <strong>Officina di prova</strong><br>
-          Corso Duca degli Abruzzi 24, Torino<br>
-          <a href="https://www.google.com/maps/search/?api=1&query=Corso+Duca+degli+Abruzzi+24+Torino" target="_blank" rel="noopener noreferrer">
-            Apri su Google Maps
-          </a>
-        </li>
+      <p id="messaggio-sedi" role="status" aria-live="polite">
+        Caricamento delle sedi…
+      </p>
 
-        <li>
-          <strong>Spazio Forma</strong><br>
-          Viale Mattioli 39, Torino<br>
-          <a href="https://www.google.com/maps/search/?api=1&query=Viale+Mattioli+39+Torino" target="_blank" rel="noopener noreferrer">
-            Apri su Google Maps
-          </a>
-        </li>
-
-        <li>
-          <strong>Cortile Comune</strong><br>
-          Corso Luigi Settembrini 178, Torino<br>
-          <a href="https://www.google.com/maps/search/?api=1&query=Corso+Luigi+Settembrini+178+Torino" target="_blank" rel="noopener noreferrer">
-            Apri su Google Maps
-          </a>
-        </li>
+      <ul class="venue-addresses" id="elenco-sedi" hidden>
       </ul>
     </section>
 
@@ -189,8 +146,16 @@
     </div>
   </footer>
 
+  <!-- Libreria Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+
+  <!-- Libreria Swiper -->
   <script src="https://cdn.jsdelivr.net/npm/swiper@14/swiper-bundle.min.js"></script>
+
+  <!-- Script della galleria e delle sedi -->
   <script src="galleria.js" defer></script>
+
+  <!-- Script del meteo, invariato -->
   <script src="meteo.js" defer></script>
 </body>
 </html>

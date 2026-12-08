@@ -1,12 +1,19 @@
 
+// DATI DI COLLEGAMENTO A SUPABASE
+const SUPABASE_URL = "https://xzhmgzavsojrakesmfxk.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_33k-yqudRYER201d68PnlQ_LlnWiWjk";
+
+// Crea il collegamento a Supabase
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
 const grigliaEventi = document.querySelector("#event-grid");
 
-// URL dei fogli Google pubblicati come CSV
-const URL_EVENTI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS-UVCbWxw7o6blaS7IIFYY-PgyRXwoG_2fMCahO4DUM6S6knHwgP09ydCK5A2HgGFhTXpas0kTUxBA/pub?gid=738430279&single=true&output=csv";
-
-const URL_SEDI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS-UVCbWxw7o6blaS7IIFYY-PgyRXwoG_2fMCahO4DUM6S6knHwgP09ydCK5A2HgGFhTXpas0kTUxBA/pub?gid=224124331&single=true&output=csv";
-
 function mostraMessaggio(testo) {
+  if (!grigliaEventi) return;
+
   const messaggio = document.createElement("p");
   messaggio.setAttribute("role", "status");
   messaggio.setAttribute("aria-live", "polite");
@@ -15,77 +22,40 @@ function mostraMessaggio(testo) {
   grigliaEventi.replaceChildren(messaggio);
 }
 
-// Legge un CSV pubblicato su Google Sheets tramite Papa Parse
-function leggiCSV(url, colonneRichieste) {
-  return new Promise((resolve, reject) => {
-    Papa.parse(url, {
-      download: true,
-      header: true,
-      skipEmptyLines: true,
-
-      complete: function (risultato) {
-        const colonne = risultato.meta.fields || [];
-
-        const colonneMancanti = colonneRichieste.filter(
-          colonna => !colonne.includes(colonna)
-        );
-
-        if (colonneMancanti.length > 0) {
-          reject(
-            new Error(
-              "Mancano queste colonne nel CSV: " +
-              colonneMancanti.join(", ")
-            )
-          );
-          return;
-        }
-
-        if (risultato.errors.length > 0) {
-          console.error("Errori nella lettura del CSV:", risultato.errors);
-          reject(new Error("Errore durante la lettura del CSV."));
-          return;
-        }
-
-        resolve(risultato.data);
-      },
-
-      error: function (errore) {
-        reject(errore);
-      }
-    });
-  });
-}
-
 async function caricaEventi() {
   try {
     if (!grigliaEventi) {
       throw new Error("Non trovo l'elemento #event-grid nell'HTML.");
     }
 
-    if (typeof Papa === "undefined") {
-      throw new Error("Papa Parse non è stato caricato.");
+    if (!window.supabase) {
+      throw new Error("La libreria Supabase non è stata caricata.");
     }
 
-    // Carica contemporaneamente eventi e sedi
-    const [eventi, sedi] = await Promise.all([
-      leggiCSV(URL_EVENTI, [
-        "id",
-        "titolo",
-        "data",
-        "ora",
-        "tipo",
-        "descrizione",
-        "immagine",
-        "testo_alt",
-        "sede_id"
-      ]),
+    // Carica contemporaneamente eventi e sedi da Supabase
+    const [risultatoEventi, risultatoSedi] = await Promise.all([
+      supabaseClient
+        .from("eventi")
+        .select("*")
+        .order("data", { ascending: true })
+        .order("ora", { ascending: true }),
 
-      leggiCSV(URL_SEDI, [
-        "id",
-        "nome",
-        "indirizzo"
-      ])
+      supabaseClient
+        .from("sedi")
+        .select("*")
     ]);
+
+    // Controlla eventuali errori restituiti da Supabase
+    if (risultatoEventi.error) {
+      throw risultatoEventi.error;
+    }
+
+    if (risultatoSedi.error) {
+      throw risultatoSedi.error;
+    }
+
+    const eventi = risultatoEventi.data || [];
+    const sedi = risultatoSedi.data || [];
 
     console.log("Eventi caricati:", eventi.length);
     console.log("Sedi caricate:", sedi.length);
